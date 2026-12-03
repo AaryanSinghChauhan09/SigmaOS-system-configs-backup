@@ -3,7 +3,7 @@ name = "SigmaOS-arch-system-configs-backup"
 tier = 2
 stability = "beta"
 language = "rust"
-description = "System configs backup for SigmaOS inspired by Arch Linux"
+description = "System configs backup for SigmaOS SigmaOS-native component"
 upstream = []
 
 [contract]

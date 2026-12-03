@@ -1,6 +1,6 @@
 # SigmaOS-arch-system-configs-backup
 
-System configs backup for SigmaOS inspired by Arch Linux
+System configs backup for SigmaOS SigmaOS-native component
 
 - **Category:** Utilities
 - **Engine:** config_backup
