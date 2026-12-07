@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! SigmaOS-arch-system-configs-backup: arch system configs backup component model.
+//! SigmaOS-system-configs-backup: arch system configs backup component model.
 //!
 //! Real implementation: backups, events, validation, deterministic storage.
 //! Replaces the placeholder stub.
@@ -24,7 +24,7 @@ pub struct Event {
 }
 
 #[derive(Debug)]
-pub enum ArchSystemConfigsBackupError {
+pub enum SystemConfigsBackupError {
     EmptyBackupName,
     DuplicateBackup(String),
     EmptyEventSubject,
@@ -32,7 +32,7 @@ pub enum ArchSystemConfigsBackupError {
     CorruptLine(usize),
 }
 
-impl fmt::Display for ArchSystemConfigsBackupError {
+impl fmt::Display for SystemConfigsBackupError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::EmptyBackupName => write!(f, "backup name must not be empty"),
@@ -44,15 +44,15 @@ impl fmt::Display for ArchSystemConfigsBackupError {
     }
 }
 
-impl std::error::Error for ArchSystemConfigsBackupError {}
+impl std::error::Error for SystemConfigsBackupError {}
 
-pub struct ArchSystemConfigsBackup {
+pub struct SystemConfigsBackup {
     pub name: String,
     backups: BTreeMap<String, Backup>,
     events: BTreeMap<String, Event>,
 }
 
-impl ArchSystemConfigsBackup {
+impl SystemConfigsBackup {
     pub fn new(name: impl Into<String>) -> Self {
         Self {
             name: name.into(),
@@ -61,13 +61,13 @@ impl ArchSystemConfigsBackup {
         }
     }
 
-    pub fn add_backup(&mut self, item: Backup) -> Result<(), ArchSystemConfigsBackupError> {
+    pub fn add_backup(&mut self, item: Backup) -> Result<(), SystemConfigsBackupError> {
         if item.name.trim().is_empty() {
-            return Err(ArchSystemConfigsBackupError::EmptyBackupName);
+            return Err(SystemConfigsBackupError::EmptyBackupName);
         }
         let id = item.id.clone();
         if self.backups.contains_key(&id) {
-            return Err(ArchSystemConfigsBackupError::DuplicateBackup(id.clone()));
+            return Err(SystemConfigsBackupError::DuplicateBackup(id.clone()));
         }
         self.backups.insert(id, item);
         Ok(())
@@ -81,9 +81,9 @@ impl ArchSystemConfigsBackup {
         self.backups.get(id)
     }
 
-    pub fn add_event(&mut self, event: Event) -> Result<(), ArchSystemConfigsBackupError> {
+    pub fn add_event(&mut self, event: Event) -> Result<(), SystemConfigsBackupError> {
         if event.subject.trim().is_empty() {
-            return Err(ArchSystemConfigsBackupError::EmptyEventSubject);
+            return Err(SystemConfigsBackupError::EmptyEventSubject);
         }
         self.events.insert(event.id.clone(), event);
         Ok(())
@@ -137,15 +137,15 @@ impl ArchSystemConfigsBackup {
 
     /// Load items and events previously written by `save_to`.
     /// Missing files yield an empty store; malformed lines are rejected.
-    pub fn load_from(path: &std::path::Path) -> Result<Self, ArchSystemConfigsBackupError> {
+    pub fn load_from(path: &std::path::Path) -> Result<Self, SystemConfigsBackupError> {
         let mut store = Self::new("default");
         let text = match std::fs::read_to_string(path) {
             Ok(t) => t,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(store),
-            Err(e) => return Err(ArchSystemConfigsBackupError::Io(e)),
+            Err(e) => return Err(SystemConfigsBackupError::Io(e)),
         };
         for (lineno, line) in text.lines().enumerate() {
-            let bad = || ArchSystemConfigsBackupError::CorruptLine(lineno + 1);
+            let bad = || SystemConfigsBackupError::CorruptLine(lineno + 1);
             let fields: Vec<&str> = line.split('\t').collect();
             match fields.as_slice() {
                 ["M", id, name, kind, detail] => {
@@ -191,15 +191,15 @@ mod tests {
 
     #[test]
     fn test_create() {
-        let m = ArchSystemConfigsBackup::new("ArchSystemConfigsBackup");
-        assert_eq!(m.name, "ArchSystemConfigsBackup");
+        let m = SystemConfigsBackup::new("SystemConfigsBackup");
+        assert_eq!(m.name, "SystemConfigsBackup");
         assert_eq!(m.backup_count(), 0);
         assert_eq!(m.event_count(), 0);
     }
 
     #[test]
     fn test_add_backup() {
-        let mut m = ArchSystemConfigsBackup::new("ArchSystemConfigsBackup");
+        let mut m = SystemConfigsBackup::new("SystemConfigsBackup");
         m.add_backup(sample_backup("a1", "Alpha")).unwrap();
         assert_eq!(m.backup_count(), 1);
         assert!(m.get_backup("a1").is_some());
@@ -207,20 +207,20 @@ mod tests {
 
     #[test]
     fn test_empty_name_rejected() {
-        let mut m = ArchSystemConfigsBackup::new("ArchSystemConfigsBackup");
+        let mut m = SystemConfigsBackup::new("SystemConfigsBackup");
         assert!(m.add_backup(sample_backup("x", "   ")).is_err());
     }
 
     #[test]
     fn test_duplicate_rejected() {
-        let mut m = ArchSystemConfigsBackup::new("ArchSystemConfigsBackup");
+        let mut m = SystemConfigsBackup::new("SystemConfigsBackup");
         m.add_backup(sample_backup("x", "One")).unwrap();
         assert!(m.add_backup(sample_backup("x", "Two")).is_err());
     }
 
     #[test]
     fn test_event_validation() {
-        let mut m = ArchSystemConfigsBackup::new("ArchSystemConfigsBackup");
+        let mut m = SystemConfigsBackup::new("SystemConfigsBackup");
         let bad = Event {
             id: "e1".into(),
             subject: "".into(),

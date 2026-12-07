@@ -1,10 +1,10 @@
 [package]
-name = "SigmaOS-arch-system-configs-backup"
+name = "SigmaOS-system-configs-backup"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "SigmaOS arch-system-configs-backup component"
+description = "SigmaOS system-configs-backup component"
 
 [lib]
-name = "arch_system_configs_backup"
+name = "sigmaos_system_configs_backup"
 path = "src/lib.rs"

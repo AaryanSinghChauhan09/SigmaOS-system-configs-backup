@@ -14,7 +14,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use arch_system_configs_backup::{ArchSystemConfigsBackup, Backup, Event};
+use sigmaos_system_configs_backup::{Backup, Event, SystemConfigsBackup};
 
 fn fail(msg: impl std::fmt::Display) -> ExitCode {
     eprintln!("sigmaos-system-configs-backup: {msg}");
@@ -81,7 +81,7 @@ fn main() -> ExitCode {
         Ok(v) => v,
         Err(code) => return code,
     };
-    let mut store = match ArchSystemConfigsBackup::load_from(&path) {
+    let mut store = match SystemConfigsBackup::load_from(&path) {
         Ok(s) => s,
         Err(e) => return fail(format!("cannot load {}: {e}", path.display())),
     };
