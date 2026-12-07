@@ -1,164 +1,169 @@
-//! SigmaOS-system-configs-backup — CLI over the persistent backup store.
+//! SigmaOS-system-configs-backup — tar-based system config backup CLI.
 //!
 //! Commands:
-//!   backup add <id> <name> [kind] [detail]
-//!   backup list
-//!   event add <id> <subject> [detail] [timestamp]
-//!   event list
-//!   stats
+//!   create [name] [--path P]... [--exclude PAT]...
+//!   restore <name> <dest>
+//!   verify <name>
+//!   list
+//!   show <name>
+//!   delete <name>
+//!   members <name>
 //!
-//! Store location: `--store PATH`, `$SIGMAOS_SYSTEM_CONFIGS_BACKUP_STORE`, else
-//! `$XDG_STATE_HOME/sigmaos/system-configs-backup.db`.
+//! Store: $SIGMAOS_BACKUP_STORE or XDG data dir. Default profile
+//! backs up /etc with volatile files excluded; --path overrides.
 
-use std::path::PathBuf;
+use std::path::Path;
 use std::process::ExitCode;
-use std::time::{SystemTime, UNIX_EPOCH};
 
-use sigmaos_system_configs_backup::{Backup, Event, SystemConfigsBackup};
+use sigmaos_system_configs_backup::{
+    archive_path, create, default_profile, delete, list, list_members, restore, show_manifest,
+    timestamp, valid_name, verify,
+};
 
 fn fail(msg: impl std::fmt::Display) -> ExitCode {
-    eprintln!("sigmaos-system-configs-backup: {msg}");
-    ExitCode::FAILURE
+    eprintln!("sigmaos-sysbackup: {msg}");
+    ExitCode::from(1)
 }
 
-fn usage() -> ! {
-    eprintln!(
-        "usage: sigmaos-system-configs-backup [--store PATH] <command>\n\
-         \n\
-         commands:\n\
-         \x20 backup add <id> <name> [kind] [detail]\n\
-         \x20 backup list\n\
-         \x20 event add <id> <subject> [detail] [timestamp]\n\
-         \x20 event list\n\
-         \x20 stats"
-    );
-    std::process::exit(2);
+fn usage() -> ExitCode {
+    eprintln!("usage: sigmaos-sysbackup <create|restore|verify|list|show|delete|members> ...");
+    ExitCode::from(2)
 }
 
-fn store_path(args: &[String]) -> Result<(PathBuf, Vec<String>), ExitCode> {
-    let mut path = std::env::var("SIGMAOS_SYSTEM_CONFIGS_BACKUP_STORE")
-        .map(PathBuf::from)
-        .ok()
-        .or_else(|| {
-            std::env::var("XDG_STATE_HOME")
-                .ok()
-                .map(|d| PathBuf::from(d).join("sigmaos/system-configs-backup.db"))
-        })
-        .or_else(|| {
-            std::env::var("HOME")
-                .ok()
-                .map(|h| PathBuf::from(h).join(".local/state/sigmaos/system-configs-backup.db"))
-        })
-        .unwrap_or_else(|| PathBuf::from("system-configs-backup.db"));
-    let mut rest = Vec::new();
-    let mut it = args.iter();
-    while let Some(a) = it.next() {
-        if a == "--store" {
-            match it.next() {
-                Some(p) => path = PathBuf::from(p),
-                None => return Err(fail("--store requires a path")),
+fn values(args: &[String], flag: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < args.len() {
+        if args[i] == flag {
+            if let Some(v) = args.get(i + 1) {
+                out.push(v.clone());
+                i += 2;
+                continue;
             }
-        } else {
-            rest.push(a.clone());
+        } else if let Some(v) = args[i].strip_prefix(&format!("{flag}=")) {
+            out.push(v.to_string());
         }
+        i += 1;
     }
-    Ok((path, rest))
-}
-
-fn now() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
+    out
 }
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.iter().any(|a| a == "--help" || a == "-h") {
-        usage();
-    }
-    let (path, rest) = match store_path(&args) {
-        Ok(v) => v,
-        Err(code) => return code,
+    let Some(cmd) = args.first() else {
+        return usage();
     };
-    let mut store = match SystemConfigsBackup::load_from(&path) {
-        Ok(s) => s,
-        Err(e) => return fail(format!("cannot load {}: {e}", path.display())),
-    };
-    let (cmd, rest) = match rest.split_first() {
-        Some((c, sub)) => (c.as_str(), sub),
-        None => usage(),
-    };
-
-    let mut dirty = false;
-    match cmd {
-        "backup" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, name) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(n)) => (i.clone(), n.clone()),
-                    _ => usage(),
-                };
-                let kind = rest.get(3).cloned().unwrap_or_else(|| "default".into());
-                let detail = rest.get(4).cloned().unwrap_or_default();
-                match store.add_backup(Backup {
-                    id,
-                    name,
-                    kind,
-                    detail,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
-                }
+    match cmd.as_str() {
+        "create" => {
+            let paths = values(&args, "--path");
+            let excludes = values(&args, "--exclude");
+            let mut profile = default_profile();
+            if !paths.is_empty() {
+                profile.paths = paths;
             }
-            Some("list") => {
-                for it in store.backups() {
-                    println!("{}\t{}\t{}\t{}", it.id, it.name, it.kind, it.detail);
+            profile.excludes.extend(excludes);
+            // first positional arg after `create` is the name (if valid)
+            let name = args
+                .iter()
+                .skip(1)
+                .find(|a| {
+                    !a.starts_with("--")
+                        && !profile.paths.contains(a)
+                        && !profile.excludes.contains(a)
+                })
+                .cloned()
+                .unwrap_or_else(timestamp);
+            match create(&profile, &name) {
+                Ok((archive, members)) => {
+                    let size = std::fs::metadata(&archive).map(|m| m.len()).unwrap_or(0);
+                    println!(
+                        "{name}: {} members, {} bytes -> {}",
+                        members,
+                        size,
+                        archive.display()
+                    );
+                    ExitCode::SUCCESS
                 }
+                Err(e) => fail(format!("create failed: {e}")),
             }
-            _ => usage(),
+        }
+        "restore" => {
+            let (Some(name), Some(dest)) = (args.get(1), args.get(2)) else {
+                return usage();
+            };
+            match restore(name, Path::new(dest)) {
+                Ok(n) => {
+                    println!("restored {n} members -> {dest}");
+                    ExitCode::SUCCESS
+                }
+                Err(e) => fail(format!("restore failed: {e}")),
+            }
+        }
+        "verify" => {
+            let Some(name) = args.get(1) else {
+                return usage();
+            };
+            match verify(name) {
+                Ok(n) => {
+                    println!("{name}: OK, {n} members");
+                    ExitCode::SUCCESS
+                }
+                Err(e) => fail(format!("verify failed: {e}")),
+            }
+        }
+        "list" => match list() {
+            Ok(names) => {
+                for n in names {
+                    let size = std::fs::metadata(archive_path(&n))
+                        .map(|m| m.len())
+                        .unwrap_or(0);
+                    println!("{n}\t{size} B");
+                }
+                ExitCode::SUCCESS
+            }
+            Err(e) => fail(format!("list failed: {e}")),
         },
-        "event" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, subject) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(s)) => (i.clone(), s.clone()),
-                    _ => usage(),
-                };
-                let detail = rest.get(3).cloned().unwrap_or_default();
-                let timestamp = match rest.get(4) {
-                    Some(t) => match t.parse::<u64>() {
-                        Ok(v) => v,
-                        Err(_) => return fail(format!("invalid timestamp: {t}")),
-                    },
-                    None => now(),
-                };
-                match store.add_event(Event {
-                    id,
-                    subject,
-                    detail,
-                    timestamp,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
+        "show" => {
+            let Some(name) = args.get(1) else {
+                return usage();
+            };
+            match show_manifest(name) {
+                Ok(text) => {
+                    print!("{text}");
+                    ExitCode::SUCCESS
                 }
+                Err(e) => fail(format!("show failed: {e}")),
             }
-            Some("list") => {
-                for e in store.events() {
-                    println!("{}\t{}\t{}\t{}", e.id, e.subject, e.timestamp, e.detail);
+        }
+        "members" => {
+            let Some(name) = args.get(1) else {
+                return usage();
+            };
+            if !valid_name(name) {
+                return fail("bad name");
+            }
+            match list_members(&archive_path(name)) {
+                Ok(ms) => {
+                    for m in ms {
+                        println!("{m}");
+                    }
+                    ExitCode::SUCCESS
                 }
+                Err(e) => fail(format!("members failed: {e}")),
             }
-            _ => usage(),
-        },
-        "stats" => {
-            println!("backups: {}", store.backup_count());
-            println!("events: {}", store.event_count());
+        }
+        "delete" => {
+            let Some(name) = args.get(1) else {
+                return usage();
+            };
+            match delete(name) {
+                Ok(()) => {
+                    println!("deleted {name}");
+                    ExitCode::SUCCESS
+                }
+                Err(e) => fail(format!("delete failed: {e}")),
+            }
         }
         _ => usage(),
     }
-
-    if dirty {
-        if let Err(e) = store.save_to(&path) {
-            return fail(format!("cannot save {}: {e}", path.display()));
-        }
-    }
-    ExitCode::SUCCESS
 }
