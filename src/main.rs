@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! SigmaOS-system-configs-backup — tar-based system config backup CLI.
 //!
 //! Commands:

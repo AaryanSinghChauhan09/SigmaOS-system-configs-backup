@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! SigmaOS-system-configs-backup: real tar(1)-based system config
 //! backup/restore (etcbackup/tar-snapshot style).
