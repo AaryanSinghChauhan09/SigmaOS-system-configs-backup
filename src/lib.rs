@@ -315,7 +315,7 @@ mod tests {
 
     #[test]
     fn name_and_timestamp() {
-        let _g = ENV_LOCK.lock().unwrap();
+        let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         std::env::set_var("SIGMAOS_BACKUP_NOW", "20240102-030405");
         assert!(valid_name("2024-01-01_abc"));
         assert!(!valid_name("../x"));
@@ -326,7 +326,7 @@ mod tests {
 
     #[test]
     fn create_restore_verify_e2e() {
-        let _g = ENV_LOCK.lock().unwrap();
+        let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let (etc, store, prof) = setup();
         let dest_root = etc.parent().unwrap().join("restore");
 
@@ -384,7 +384,7 @@ mod tests {
 
     #[test]
     fn excludes_work() {
-        let _g = ENV_LOCK.lock().unwrap();
+        let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let (etc, _store, mut prof) = setup();
         prof.excludes = vec!["*/big".to_string()];
         let (_a, members) = create(&prof, "no-big").unwrap();
