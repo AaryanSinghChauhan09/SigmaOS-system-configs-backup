@@ -1,6 +1,6 @@
 ---
 name: sigmaos-system-configs-backup-maintenance
-description: Maintain SigmaOS-system-configs-backup (system): System configs backup for SigmaOS SigmaOS-native component
+description: "Maintain SigmaOS-system-configs-backup (system): System configs backup for SigmaOS SigmaOS-native component"
 ---
 
 # SigmaOS-system-configs-backup Maintenance & Parity Skill
