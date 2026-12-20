@@ -3,7 +3,7 @@ name = "SigmaOS-system-configs-backup"
 tier = 2
 stability = "beta"
 language = "rust"
-description = "System configs backup for SigmaOS SigmaOS-native component"
+description = "SigmaOS-system-configs-backup — tar-based system config backup CLI"
 upstream = []
 
 [contract]
