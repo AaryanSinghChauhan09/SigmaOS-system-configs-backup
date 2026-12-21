@@ -1,6 +1,6 @@
 # SigmaOS-system-configs-backup Component Wiki
 
-System configs backup for SigmaOS SigmaOS-native component
+SigmaOS-system-configs-backup — tar-based system config backup CLI
 
 ## Overview
 
