@@ -6,7 +6,7 @@ SigmaOS-system-configs-backup — tar-based system config backup CLI
 
 SigmaOS-system-configs-backup is a SigmaOS component. **Language:** rust · **Tier:** 2 · **Stability:** beta
 
-**Provides:** `component`
+**Provides:** `sigmaos-system-configs-backup`
 
 **Depends on:** `SigmaOS-system`
 
