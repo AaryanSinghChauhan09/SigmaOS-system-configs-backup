@@ -3,7 +3,7 @@ name = "SigmaOS-system-configs-backup"
 tier = 2
 stability = "beta"
 language = "rust"
-description = "SigmaOS-system-configs-backup — tar-based system config backup CLI"
+description = "Tar-based system config backup CLI"
 license = "GPL-3.0-or-later"
 upstream = []
 

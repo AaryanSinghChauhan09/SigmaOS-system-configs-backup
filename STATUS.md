@@ -4,7 +4,7 @@
 
 ## 1. Current Working Status
 
-- **Description:** SigmaOS-system-configs-backup — tar-based system config backup CLI
+- **Description:** Tar-based system config backup CLI
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `SigmaOS-system-configs-backup` · Version `0.1.0` · Kind `config_backup` · Category `Utilities`
 - **Declared Maturity:** `Implemented` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No

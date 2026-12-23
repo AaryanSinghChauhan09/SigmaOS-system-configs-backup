@@ -1,6 +1,6 @@
 # SigmaOS-system-configs-backup
 
-- **Description:** SigmaOS-system-configs-backup — tar-based system config backup CLI
+- **Description:** Tar-based system config backup CLI
 - **Language:** rust · **Maturity:** Implemented
 - **Implementation:** Rust crate — 2 source file(s), ~570 non-empty LOC
 - **Tests:** `tests/` present

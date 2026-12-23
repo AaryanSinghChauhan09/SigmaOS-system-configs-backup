@@ -3,7 +3,7 @@ name = "SigmaOS-system-configs-backup"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "SigmaOS-system-configs-backup — tar-based system config backup CLI"
+description = "Tar-based system config backup CLI"
 
 [lib]
 name = "sigmaos_system_configs_backup"
