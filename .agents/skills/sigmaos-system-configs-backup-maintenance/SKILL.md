@@ -20,7 +20,7 @@ Use this skill whenever modifying `SigmaOS-system-configs-backup` code, tests, m
 | **Language** | rust |
 | **License** | GPL-3.0-or-later |
 | **Tier** | Tier 2 |
-| **Provides** | "component" |
+| **Provides** | "sigmaos-system-configs-backup" |
 | **Depends on** | "SigmaOS-system" |
 
 ## 2. Current Status
